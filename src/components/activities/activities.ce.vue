@@ -19,7 +19,7 @@
             type="submit"
             aria-label="Submit"
             class="btn btn-block btn-secondary h-full w-full bg-black px-1"
-            @click="submitSearch"
+            @click="getGroups()"
           >
             <FontAwesomeIcon
               icon="fa-solid fa-search"
@@ -29,12 +29,12 @@
         </div>
       </div>
       <div class="relative mt-6 flex pb-4">
-        <div class="w-full" v-if="Search">
+        <div class="w-full" v-if="Search.trim()">
           <h3 class="text-center text-3xl font-semibold">Search Results</h3>
         </div>
         <div
           class="w-full max-w-4xl text-center"
-          v-if="!Search && ParentCategories.length > 0"
+          v-if="!Search.trim() && ParentCategories.length > 0"
         >
           <div class="">
             <h3 class="sr-only">Filters</h3>
@@ -299,8 +299,10 @@ export default {
       if (self.CategoryIDs) {
         parameters += "&categoryIds=" + self.CategoryIDs;
       }
-      if (self.Search) {
-        parameters += "&searchTerm=" + self.Search;
+      // The API returns 422 for a search of only spaces
+      const term = self.Search.trim();
+      if (term) {
+        parameters += "&searchTerm=" + encodeURIComponent(term);
         self.SelectedCategory = self.SelectedParent = "";
       } else if (self.SelectedCategory) {
         parameters += "&categoryId=" + self.SelectedCategory.id;
@@ -328,6 +330,10 @@ export default {
             self.PreviousResults = false;
           }
           self.loading = false;
+        })
+        .catch(function (error) {
+          console.error("Failed to load groups", error);
+          self.loading = false;
         });
     },
     /**
@@ -336,7 +342,7 @@ export default {
      */
     restoreSelection(restore) {
       let self = this;
-      if (self.Search) {
+      if (self.Search.trim()) {
         return;
       }
       let category = self.Categories.find(
@@ -373,7 +379,7 @@ export default {
           params.delete(key);
         }
       };
-      setParam("search", this.Search);
+      setParam("search", this.Search.trim());
       setParam(
         "parent",
         this.ParentCategories.length > 1 && this.SelectedParent
