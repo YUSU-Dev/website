@@ -226,9 +226,13 @@ export default {
         axios.spread((response1, response2, response3, response4) => {
           self.pageActivity = response1.data;
           self.loading = false;
-          self.pageActivity.category = response2.data.find(
-            (item) => item.id === self.pageActivity.activity_category_id,
-          ).name;
+          // Inactive categories are missing from this list
+          const category = Array.isArray(response2.data)
+            ? response2.data.find(
+                (item) => item.id === self.pageActivity.activity_category_id,
+              )
+            : null;
+          self.pageActivity.category = category?.name;
           this.isAdoptable = this.pageActivity.activity_category_id == 26;
           this.isAcademicRep = [40, 41, 42, 43, 44].includes(
             this.pageActivity.activity_category_id,
@@ -238,7 +242,11 @@ export default {
 
           self.documents = self.parseApiData(response4.data);
         }),
-      );
+      )
+      .catch(function (error) {
+        console.error("Failed to load activity page", error);
+        self.loading = false;
+      });
     this.getSubgroupCategoryId();
   },
   computed: {

@@ -143,16 +143,24 @@ export default {
           self.groupPage = response3.data;
           self.pageDetails = response3.data.page;
           self.loading = false;
-          self.pageActivity.category = response2.data.find(
-            (item) => item.id === self.pageActivity.activity_category_id,
-          ).name;
+          // Inactive categories are missing from this list
+          const category = Array.isArray(response2.data)
+            ? response2.data.find(
+                (item) => item.id === self.pageActivity.activity_category_id,
+              )
+            : null;
+          self.pageActivity.category = category?.name;
           this.isAdoptable = this.pageActivity.activity_category_id == 26;
           this.isAcademicRep = [40, 41, 42, 43, 44].includes(
             this.pageActivity.activity_category_id,
           );
           this.isActivity = !this.isAdoptable && !this.isAcademicRep;
         }),
-      );
+      )
+      .catch(function (error) {
+        console.error("Failed to load group page", error);
+        self.loading = false;
+      });
     this.getSubgroupCategoryId();
   },
   methods: {

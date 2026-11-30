@@ -81,12 +81,20 @@ export default {
       .then(
         axios.spread((response1, response2) => {
           self.Activity = response1.data;
-          self.Activity.category = response2.data.find(
-            (item) => item.id === self.Activity.activity_category_id,
-          ).name;
+          // Inactive categories are missing from this list
+          const category = Array.isArray(response2.data)
+            ? response2.data.find(
+                (item) => item.id === self.Activity.activity_category_id,
+              )
+            : null;
+          self.Activity.category = category?.name;
           self.loading = false;
         }),
-      );
+      )
+      .catch(function (error) {
+        console.error("Failed to load activity", error);
+        self.loading = false;
+      });
   },
   methods: {
     wrapURL(URL) {
