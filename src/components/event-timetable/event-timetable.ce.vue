@@ -33,6 +33,16 @@
       </button>
     </div>
 
+    <div v-if="loadFailed" role="alert" class="mb-4 text-center">
+      <p>Sorry, we couldn't load all events.</p>
+      <button
+        @click="fetchEvents"
+        class="mt-2 rounded border bg-white px-3 py-2 hover:bg-gray-50"
+      >
+        Try again
+      </button>
+    </div>
+
     <div class="grid min-h-[450px] grid-cols-1 gap-4 lg:grid-cols-7">
       <div v-for="day in days" :key="day" class="rounded-lg border p-3">
         <div class="mb-3 text-center">
@@ -117,6 +127,7 @@ export default {
       events: [],
       loadedMonths: [],
       loadingMonths: [],
+      loadFailed: false,
       days: [
         "Monday",
         "Tuesday",
@@ -322,6 +333,8 @@ export default {
           !this.loadingMonths.includes(month),
       );
 
+      this.loadFailed = false;
+
       if (monthsToFetch.length === 0) {
         return;
       }
@@ -332,18 +345,19 @@ export default {
         }
       });
 
-      const allEvents = [];
-
+      // A failed month stays unloaded so it can be retried
       for (const month of monthsToFetch) {
-        const eventsForMonth = await this.fetchAllPagesForMonth(month);
-        allEvents.push(...eventsForMonth);
+        try {
+          const eventsForMonth = await this.fetchAllPagesForMonth(month);
+          this.events.push(...eventsForMonth);
+          this.loadedMonths.push(month);
+        } catch (error) {
+          console.error("Failed to load events", error);
+          this.loadFailed = true;
+        } finally {
+          this.loadingMonths = this.loadingMonths.filter((m) => m !== month);
+        }
       }
-
-      this.events.push(...allEvents);
-      this.loadedMonths.push(...monthsToFetch);
-      this.loadingMonths = this.loadingMonths.filter(
-        (month) => !monthsToFetch.includes(month),
-      );
     },
 
     async fetchAllPagesForMonth(month) {
@@ -371,6 +385,10 @@ export default {
       while (nextPageUrl) {
         const response = await axios.get(nextPageUrl);
         const data = response.data;
+
+        if (!Array.isArray(data?.data)) {
+          throw new Error("Unexpected events response");
+        }
 
         eventsFromAllPages.push(...data.data);
         nextPageUrl = data.next_page_url;
